@@ -95,7 +95,7 @@ const getAssignments = async (query = {}) => {
   const items = submissions.map((sub) => {
     const submissionObj = sub.toObject();
     const lesson = lessonTitles[String(sub.lessonId)] || {};
-    submissionObj.lessonTitle = lesson.title || "Unknown Lesson";
+    submissionObj.lessonTitle = lesson.title || "Lesson not found";
     submissionObj.assignmentPrompt = lesson.assignmentPrompt || "";
     return submissionObj;
   });

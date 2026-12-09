@@ -28,9 +28,18 @@ const submitQuiz = async (studentId, payload) => {
   if (!quiz) throw new AppError(404, "Lesson not found");
   if (quiz.length === 0) throw new AppError(400, "No quiz in this lesson");
 
+  // Per-question results: the student sees which of THEIR OWN answers
+  // were right only after submitting. The public course endpoints still
+  // never send correctIndex, so answers cannot leak before a quiz is taken.
+  const results = quiz.map((q, i) => ({
+    question: q.question,
+    correctIndex: q.correctIndex,
+    userAnswer: answers[i],
+    isCorrect: answers[i] === q.correctIndex,
+  }));
   let score = 0;
-  quiz.forEach((q, i) => {
-    if (answers[i] === q.correctIndex) score++;
+  results.forEach((r) => {
+    if (r.isCorrect) score++;
   });
 
   const total = quiz.length;
@@ -70,18 +79,43 @@ const submitQuiz = async (studentId, payload) => {
     total,
     score,
     percent,
+    results,
     createdAt: submission.createdAt,
   };
 };
 
-// Get quiz submissions for a student in a specific course
+// Get quiz submissions for a student in a specific course.
+// Each submission also carries its per-question results (correct answers
+// for the student's OWN attempt only), so the quiz review can show the
+// correct answer when the student comes back to the lesson.
 const getMyQuizSubmissions = async (studentId, courseId = null) => {
   const filter = { student: studentId };
   if (courseId) filter.course = courseId;
 
-  return QuizSubmission.find(filter)
+  const submissions = await QuizSubmission.find(filter)
     .populate("course", "title")
     .sort({ createdAt: -1 });
+
+  for (const sub of submissions) {
+    const course = await Course.findById(sub.course?._id || sub.course);
+    if (!course) continue;
+    let quiz = null;
+    for (const mod of course.syllabus) {
+      const lesson = mod.lessons.id(sub.lessonId);
+      if (lesson) {
+        quiz = lesson.quiz || [];
+        break;
+      }
+    }
+    if (!quiz) continue;
+    sub._doc.results = quiz.map((q, i) => ({
+      question: q.question,
+      correctIndex: q.correctIndex,
+      userAnswer: sub.answers[i],
+      isCorrect: sub.answers[i] === q.correctIndex,
+    }));
+  }
+  return submissions;
 };
 
 // Get quiz statistics for a course

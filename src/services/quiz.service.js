@@ -28,9 +28,6 @@ const submitQuiz = async (studentId, payload) => {
   if (!quiz) throw new AppError(404, "Lesson not found");
   if (quiz.length === 0) throw new AppError(400, "No quiz in this lesson");
 
-  // Per-question results: the student sees which of THEIR OWN answers
-  // were right only after submitting. The public course endpoints still
-  // never send correctIndex, so answers cannot leak before a quiz is taken.
   const results = quiz.map((q, i) => ({
     question: q.question,
     correctIndex: q.correctIndex,
@@ -45,9 +42,6 @@ const submitQuiz = async (studentId, payload) => {
   const total = quiz.length;
   const percent = Math.round((score / total) * 100);
 
-  // Duplicate rule: an exact duplicate of the latest submission is
-  // rejected; anything else replaces it, so only the latest attempt
-  // per student/course/lesson is kept and submissions cannot be spammed.
   const existing = await QuizSubmission.findOne({
     student: studentId,
     course: courseId,
@@ -84,10 +78,6 @@ const submitQuiz = async (studentId, payload) => {
   };
 };
 
-// Get quiz submissions for a student in a specific course.
-// Each submission also carries its per-question results (correct answers
-// for the student's OWN attempt only), so the quiz review can show the
-// correct answer when the student comes back to the lesson.
 const getMyQuizSubmissions = async (studentId, courseId = null) => {
   const filter = { student: studentId };
   if (courseId) filter.course = courseId;

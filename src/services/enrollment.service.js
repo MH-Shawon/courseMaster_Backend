@@ -3,11 +3,6 @@ const Enrollment = require("../models/Enrollment");
 const Course = require("../models/Course");
 const { AppError } = require("../utils/errors");
 
-// Batch ID type: the frontend sends the batch *index* ("0", "1") as a
-// string, while Enrollment.batchId is an ObjectId. Both are accepted
-// here so neither side has to change: a numeric string resolves to the
-// batch at that index in the course, a valid ObjectId is used as-is,
-// and anything else is ignored (null) instead of crashing on a cast.
 const resolveBatchId = (course, batchId) => {
   if (batchId === undefined || batchId === null || batchId === "") return null;
   if (/^\d+$/.test(String(batchId))) {
@@ -22,7 +17,6 @@ const enrollCourse = async (studentId, courseId, batchId = null) => {
   const course = await Course.findById(courseId);
   if (!course) throw new AppError(404, "Course not found");
 
-  // Throw only when an enrolment already exists.
   const existing = await Enrollment.findOne({
     student: studentId,
     course: courseId,
@@ -51,7 +45,6 @@ const completeLesson = async (enrollId, lessonId, studentId) => {
   const enrollment = await Enrollment.findById(enrollId);
   if (!enrollment) throw new AppError(404, "Enrollment not found");
 
-  // Only the owner of the enrolment may complete its lessons.
   if (String(enrollment.student) !== String(studentId)) {
     throw new AppError(403, "You can only complete lessons on your own enrolment");
   }
@@ -59,7 +52,6 @@ const completeLesson = async (enrollId, lessonId, studentId) => {
   const course = await Course.findById(enrollment.course);
   if (!course) throw new AppError(404, "Course not found");
 
-  // The lesson must exist in this course's syllabus.
   const lessonExists = (course.syllabus || []).some((mod) =>
     (mod.lessons || []).some((lesson) => String(lesson._id) === String(lessonId))
   );

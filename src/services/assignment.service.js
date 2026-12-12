@@ -9,9 +9,6 @@ const submitAssignment = async (studentId, payload) => {
   const enrolled = await Enrollment.findOne({ student: studentId, course: courseId });
   if (!enrolled) throw new AppError(403, "You are not enrolled in this course");
 
-  // Duplicate rule: an exact duplicate of the latest submission is
-  // rejected; anything else replaces it, so only the latest attempt
-  // per student/course/lesson is kept and submissions cannot be spammed.
   const existing = await AssignmentSubmission.findOne({
     student: studentId,
     course: courseId,

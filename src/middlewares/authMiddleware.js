@@ -15,13 +15,9 @@ const authMiddleware = async (req, res, next) => {
   try {
     decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
-    // An invalid, expired or tampered token is rejected here, not passed on.
     return res.status(401).json({ message: "Not authorized" });
   }
 
-  // Re-check the user in the database so a banned (or deleted) user
-  // cannot keep using a token issued before the ban, and so the role
-  // in req.user is current rather than whatever the token said at issue.
   try {
     const user = await User.findById(decoded.id).select("role isBanned");
     if (!user) {

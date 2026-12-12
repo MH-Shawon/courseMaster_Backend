@@ -14,7 +14,6 @@ router.get("/courses/:id", authMiddleware, adminMiddleware, adminController.getC
 router.patch("/courses/:id", authMiddleware, adminMiddleware, validate(updateCourseSchema), adminController.updateCourse);
 router.delete("/courses/:id", authMiddleware, adminMiddleware, adminController.deleteCourse);
 
-// lists
 router.get("/enrollments", authMiddleware, adminMiddleware, adminController.getEnrollments);
 router.get("/assignments", authMiddleware, adminMiddleware, adminController.getAssignments);
 // review assignment submission

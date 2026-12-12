@@ -1,11 +1,6 @@
-// validation schemas for courses (admin create/update)
 
 const { z } = require("zod");
 
-// `_id` is allowed through on sub-documents so editing a course keeps
-// the same module/lesson/question ids. Without it, Zod strips the ids
-// and Mongoose generates new ones on every edit, which breaks the
-// lesson ids already saved in student enrolments.
 const quizQuestionSchema = z.object({
   _id: z.string().optional(),
   question: z.string().min(1),
@@ -46,11 +41,6 @@ const createCourseSchema = z.object({
   batches: z.array(batchSchema).optional(),
 });
 
-// Update accepts any subset of the create fields. A quiz question may
-// also arrive without correctIndex — for example when the syllabus
-// came from the public course response, which never includes quiz
-// answers. The service keeps the stored answer in that case, so it is
-// optional here but still required when creating a course.
 const updateQuizQuestionSchema = quizQuestionSchema.extend({
   correctIndex: z.number().int().min(0).optional(),
 });

@@ -1,10 +1,7 @@
-// validation schemas for enrolment and admin user actions
 
 const { z } = require("zod");
 
 const enrollCourseSchema = z.object({
-  // Accepts the batch _id or the batch index ("0", "1") the frontend
-  // sends; see resolveBatchId in enrollment.service.js.
   batchId: z.string().optional(),
 });
 

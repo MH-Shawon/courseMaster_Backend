@@ -12,11 +12,6 @@ const createCourse = async (payload) => {
   return course;
 };
 
-// Full course for the admin edit screen, including quiz answers.
-// The public course endpoints strip correctIndex so answers cannot
-// leak to students, but the edit form needs the real values —
-// without them no correct option is selected and saving fails
-// validation. Admin-only route, so returning them here is safe.
 const getCourseById = async (id) => {
   const course = await Course.findById(id);
   if (!course) throw new AppError(404, "Course not found");
@@ -24,9 +19,6 @@ const getCourseById = async (id) => {
 };
 
 const updateCourse = async (id, payload) => {
-  // If the incoming syllabus has quiz questions without correctIndex
-  // (the public course response never includes quiz answers), keep
-  // the answer already stored for that question instead of wiping it.
   if (Array.isArray(payload.syllabus)) {
     const existing = await Course.findById(id).lean();
     if (!existing) throw new AppError(404, "Course not found");
@@ -56,15 +48,12 @@ const updateCourse = async (id, payload) => {
 const deleteCourse = async (id) => {
   const course = await Course.findByIdAndDelete(id);
   if (!course) throw new AppError(404, "Course not found");
-  // Delete the records that only make sense with this course, so they
-  // do not stay behind as orphans.
   await Enrollment.deleteMany({ course: id });
   await QuizSubmission.deleteMany({ course: id });
   await AssignmentSubmission.deleteMany({ course: id });
   return { message: "Course deleted" };
 };
 
-// get enrollments (with optional filters), paginated
 const getEnrollments = async (query = {}) => {
   const { courseId, batchId } = query;
 
@@ -85,11 +74,6 @@ const getEnrollments = async (query = {}) => {
   return { items, total, page, limit, totalPages: Math.ceil(total / limit) };
 };
 
-// get all assignment submissions, paginated.
-// The filter uses the schema field `course` (the query may pass it as
-// courseId or course). Lesson titles are looked up with a projection
-// that only selects lesson titles/prompts, so the full syllabus —
-// including every quiz and its answers — is never loaded or returned.
 const getAssignments = async (query = {}) => {
   const filter = {};
   if (query.courseId) filter.course = query.courseId;
@@ -108,7 +92,6 @@ const getAssignments = async (query = {}) => {
     AssignmentSubmission.countDocuments(filter),
   ]);
 
-  // Lesson titles for just this page of submissions.
   const courseIds = [...new Set(submissions.map((s) => String(s.course?._id || s.course)))];
   const lessonTitles = {};
   if (courseIds.length > 0) {
@@ -147,8 +130,6 @@ const reviewAssignment = async (id, payload, adminId) => {
   if (typeof reviewNotes !== "undefined") update.reviewNotes = reviewNotes;
   if (typeof grade !== "undefined") update.grade = grade;
   if (adminId) update.reviewer = adminId;
-  // reviewedAt is the moment of review, not updatedAt (which changes
-  // on any later edit of the submission).
   if (status === "reviewed" || typeof grade !== "undefined" || typeof reviewNotes !== "undefined") {
     update.reviewedAt = new Date();
   }
@@ -200,9 +181,6 @@ const getAnalytics = async () => {
     });
   }
 
-  // Get total stats. There is no instructor role in this app, so the
-  // old "totalInstructors" number was really just the admin count and
-  // is now honestly called totalAdmins.
   const totalEnrollments = await Enrollment.countDocuments();
   const totalCourses = await Course.countDocuments();
   const totalStudents = await User.countDocuments({ role: "student" });

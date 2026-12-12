@@ -13,8 +13,6 @@ connectDB()
     });
   })
   .catch((err) => {
-    // Fail loudly: exit instead of sitting there looking alive while
-    // serving nothing.
     console.error("DB connection failed, exiting:", err.message);
     process.exit(1);
   });

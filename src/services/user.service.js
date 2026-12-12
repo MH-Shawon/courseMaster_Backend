@@ -17,8 +17,6 @@ const deleteUser = async (userId) => {
   const user = await User.findById(userId);
   if (!user) throw new AppError(404, "User not found");
   await User.findByIdAndDelete(userId);
-  // Delete the records that only make sense with this user, so they do
-  // not stay behind as orphans.
   await Enrollment.deleteMany({ student: userId });
   await QuizSubmission.deleteMany({ student: userId });
   await AssignmentSubmission.deleteMany({ student: userId });

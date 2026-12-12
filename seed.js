@@ -10,9 +10,6 @@ const QuizSubmission = require("./src/models/QuizSubmission");
 const AssignmentSubmission = require("./src/models/AssignmentSubmission");
 
 const seedDatabase = async () => {
-  // Guard: seeding wipes every collection. It only runs when the
-  // operator explicitly confirms (SEED_CONFIRM=yes) and never in
-  // production, so it cannot be run against a live database by accident.
   if (process.env.NODE_ENV === "production") {
     console.error("Refusing to seed in production.");
     process.exit(1);

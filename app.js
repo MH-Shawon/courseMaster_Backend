@@ -30,13 +30,9 @@ connectDB().catch((err) => {
 const app = express();
 
 app.use(helmet());
-// cors() already allows GET, POST, PATCH, PUT and DELETE. The old
-// custom middleware overwrote Access-Control-Allow-Methods with
-// "GET, POST" on every real response, breaking PATCH/DELETE in browsers.
 app.use(cors());
 app.use(express.json());
 
-// Rate limiting: slow down brute-force login attempts.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 10,

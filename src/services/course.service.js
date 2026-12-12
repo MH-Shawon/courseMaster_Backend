@@ -3,12 +3,8 @@
 const Course = require("../models/Course");
 const { AppError } = require("../utils/errors");
 
-// Escape regex metacharacters so a search term like "[" is treated as
-// plain text instead of crashing the query with a regex error.
 const escapeRegex = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-// Public course responses must never include quiz answers: strip
-// correctIndex from every quiz question before returning a course.
 const stripQuizAnswers = (course) => {
   const obj = course.toObject ? course.toObject() : course;
   (obj.syllabus || []).forEach((mod) => {

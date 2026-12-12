@@ -14,8 +14,6 @@ const assignmentSubmissionSchema = new Schema(
     reviewer: { type: Schema.Types.ObjectId, ref: "User" },
     reviewNotes: { type: String },
     grade: { type: Number },
-    // Set when an admin reviews the submission (not updatedAt, which
-    // changes on any later edit of the submission).
     reviewedAt: { type: Date },
   },
   { timestamps: true }

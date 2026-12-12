@@ -12,7 +12,42 @@ const createCourse = async (payload) => {
   return course;
 };
 
+// Full course for the admin edit screen, including quiz answers.
+// The public course endpoints strip correctIndex so answers cannot
+// leak to students, but the edit form needs the real values —
+// without them no correct option is selected and saving fails
+// validation. Admin-only route, so returning them here is safe.
+const getCourseById = async (id) => {
+  const course = await Course.findById(id);
+  if (!course) throw new AppError(404, "Course not found");
+  return course;
+};
+
 const updateCourse = async (id, payload) => {
+  // If the incoming syllabus has quiz questions without correctIndex
+  // (the public course response never includes quiz answers), keep
+  // the answer already stored for that question instead of wiping it.
+  if (Array.isArray(payload.syllabus)) {
+    const existing = await Course.findById(id).lean();
+    if (!existing) throw new AppError(404, "Course not found");
+    const storedAnswers = {};
+    (existing.syllabus || []).forEach((mod) => {
+      (mod.lessons || []).forEach((lesson) => {
+        (lesson.quiz || []).forEach((q) => {
+          if (q._id) storedAnswers[String(q._id)] = q.correctIndex;
+        });
+      });
+    });
+    payload.syllabus.forEach((mod) => {
+      (mod.lessons || []).forEach((lesson) => {
+        (lesson.quiz || []).forEach((q) => {
+          if (q.correctIndex === undefined && q._id && storedAnswers[String(q._id)] !== undefined) {
+            q.correctIndex = storedAnswers[String(q._id)];
+          }
+        });
+      });
+    });
+  }
   const course = await Course.findByIdAndUpdate(id, payload, { new: true, runValidators: true });
   if (!course) throw new AppError(404, "Course not found");
   return course;
@@ -221,6 +256,7 @@ const getAnalytics = async () => {
 
 module.exports = {
   createCourse,
+  getCourseById,
   updateCourse,
   deleteCourse,
   getEnrollments,

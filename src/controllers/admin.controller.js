@@ -12,6 +12,15 @@ const createCourse = async (req, res) => {
   }
 };
 
+const getCourse = async (req, res) => {
+  try {
+    const course = await adminService.getCourseById(req.params.id);
+    res.json(course);
+  } catch (err) {
+    sendError(res, err);
+  }
+};
+
 const updateCourse = async (req, res) => {
   try {
     const course = await adminService.updateCourse(req.params.id, req.body);
@@ -73,6 +82,7 @@ const getAnalytics = async (req, res) => {
 
 module.exports = {
   createCourse,
+  getCourse,
   updateCourse,
   deleteCourse,
   getEnrollments,

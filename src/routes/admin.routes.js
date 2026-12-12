@@ -10,6 +10,7 @@ const { reviewAssignmentSchema } = require("../validators/submission.validation"
 
 // course CRUD
 router.post("/courses", authMiddleware, adminMiddleware, validate(createCourseSchema), adminController.createCourse);
+router.get("/courses/:id", authMiddleware, adminMiddleware, adminController.getCourse);
 router.patch("/courses/:id", authMiddleware, adminMiddleware, validate(updateCourseSchema), adminController.updateCourse);
 router.delete("/courses/:id", authMiddleware, adminMiddleware, adminController.deleteCourse);
 
